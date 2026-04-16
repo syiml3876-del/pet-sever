@@ -113,4 +113,70 @@ router.get('/:paymentKey', requireApiSecret, async (req, res, next) => {
   }
 });
 
+/**
+ * GET /api/payment/callback/success
+ * Toss가 결제 성공 후 리다이렉트하는 콜백 URL
+ * Query: paymentKey, orderId, amount
+ * WebView에서 URL 감지 후 앱이 처리 → 이 HTML은 백업용
+ */
+router.get('/callback/success', async (req, res) => {
+  const { paymentKey = '', orderId = '', amount = '0' } = req.query;
+
+  console.log(`[Payment] 성공 콜백 — orderId: ${orderId}, amount: ${amount}`);
+
+  // WebView가 URL을 가로채지 못할 경우를 위한 HTML 응답
+  res.send(`<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>결제 완료</title>
+  <style>
+    body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;
+      background:#f7f3eb;font-family:-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+    .icon{font-size:64px;margin-bottom:16px}
+    h1{color:#173223;font-size:22px;margin:0 0 8px}
+    p{color:#6a766e;font-size:14px;line-height:1.6;margin:0}
+  </style>
+</head>
+<body>
+  <div class="icon">✅</div>
+  <h1>결제가 완료되었습니다</h1>
+  <p>앱으로 돌아가 확인해 주세요.<br/>주문번호: ${orderId}</p>
+</body>
+</html>`);
+});
+
+/**
+ * GET /api/payment/callback/fail
+ * Toss가 결제 실패/취소 후 리다이렉트하는 콜백 URL
+ * Query: code, message, orderId
+ */
+router.get('/callback/fail', (req, res) => {
+  const { message = '결제에 실패했습니다.', code = '', orderId = '' } = req.query;
+
+  console.warn(`[Payment] 실패 콜백 — orderId: ${orderId}, code: ${code}, message: ${message}`);
+
+  res.send(`<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="utf-8"/>
+  <meta name="viewport" content="width=device-width,initial-scale=1"/>
+  <title>결제 실패</title>
+  <style>
+    body{margin:0;display:flex;flex-direction:column;align-items:center;justify-content:center;height:100vh;
+      background:#f7f3eb;font-family:-apple-system,sans-serif;text-align:center;padding:24px;box-sizing:border-box}
+    .icon{font-size:64px;margin-bottom:16px}
+    h1{color:#c62828;font-size:22px;margin:0 0 8px}
+    p{color:#6a766e;font-size:14px;line-height:1.6;margin:0}
+  </style>
+</head>
+<body>
+  <div class="icon">❌</div>
+  <h1>결제에 실패했습니다</h1>
+  <p>${decodeURIComponent(String(message))}<br/>앱으로 돌아가 다시 시도해 주세요.</p>
+</body>
+</html>`);
+});
+
 module.exports = router;
